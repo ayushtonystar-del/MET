@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>CAE ATPL Meteorology Study Dashboard</title>
+<style>
+:root{--navy:#102a43;--blue:#1f5f99;--sky:#eaf3fb;--bg:#f4f7fb;--ink:#182b3a;--muted:#627487;--line:#dce5ee;--green:#16845b;--amber:#b7791f;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102a43,#1f5f99);color:white;padding:24px max(18px,calc((100% - 1200px)/2))}
+header h1{margin:0;font-size:clamp(22px,4vw,32px)}header p{margin:5px 0 0;color:#d7e8f6}
+.wrap{max-width:1200px;margin:auto;padding:20px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav button,.btn{border:1px solid var(--line);background:white;color:var(--navy);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:650}
+nav button.active,.btn.primary{background:var(--navy);color:white;border-color:var(--navy)}
+button:hover{filter:brightness(.97)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 3px 12px #102a4308}
+.metric{font-size:28px;font-weight:800;color:var(--navy)}.muted{color:var(--muted)}.small{font-size:13px}
+.progress{height:10px;background:#e8eef4;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:var(--green);width:0}
+.section{display:none}.section.active{display:block}.section h2{margin:0 0 14px;font-size:22px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px;background:white;color:var(--ink);max-width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+table{border-collapse:collapse;width:100%;background:white;border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#edf4fa;color:var(--navy);font-size:13px;position:sticky;top:0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.chapter{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.tasklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.task{display:flex;gap:9px;align-items:flex-start;background:#f7fafc;padding:9px;border-radius:9px}
+label{font-weight:600}.field{display:grid;gap:5px;min-width:130px;flex:1}
+form{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{display:inline-block;border-radius:20px;padding:3px 9px;background:var(--sky);color:var(--blue);font-size:12px;font-weight:700}
+.good{color:var(--green)}.warn{color:var(--amber)}
+.empty{padding:25px;text-align:center;color:var(--muted)}
+footer{padding:25px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tasklist{grid-template-columns:1fr}.wrap{padding:14px}th,td{padding:8px}}
+@media(max-width:450px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:23px}}
+</style>
+</head>
+<body>
+<header><h1>CAE ATPL Meteorology</h1><p>Personal study dashboard · Chapter progress · MCQs · Daily log · Mock tests</p></header>
+<div class="wrap">
+<nav id="nav">
+<button class="active" data-tab="overview">Overview</button><button data-tab="chapters">Chapter Tracker</button><button data-tab="daily">Daily Study Log</button><button data-tab="mocks">Mock Tests</button><button data-tab="revision">Revision</button>
+</nav>
+
+<section id="overview" class="section active">
+<h2>Study overview</h2>
+<div class="grid">
+<div class="card"><div class="muted small">Syllabus chapters</div><div class="metric" id="mChapters">29</div></div>
+<div class="card"><div class="muted small">Mastered chapters</div><div class="metric" id="mMastered">0</div></div>
+<div class="card"><div class="muted small">Tasks completed</div><div class="metric" id="mTasks">0 / 174</div></div>
+<div class="card"><div class="muted small">Overall completion</div><div class="metric" id="mPercent">0%</div></div>
+</div>
+<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:10px"><strong>Overall learning progress</strong><strong id="progressText">0%</strong></div><div class="progress" style="margin-top:9px"><span id="overallBar"></span></div><p class="muted small">A chapter is marked mastered after all six study tasks are checked and its MCQ score is at least 18/25.</p></div>
+<div class="card" style="margin-top:14px"><h3>Study roadmap</h3><div id="roadmap"></div></div>
+<div class="card" style="margin-top:14px"><h3>Backup and sharing</h3><p class="muted">Your entries are saved in this browser on this device. Export a backup regularly. To share a common live dashboard, publish this HTML file using GitHub Pages or Netlify and use a shared database service; browser-only storage does not sync between people.</p><div class="actions"><button class="btn primary" id="exportBtn">Export progress backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" hidden></div></div>
+</section>
+
+<section id="chapters" class="section">
+<h2>Chapter tracker</h2>
+<div class="toolbar"><input id="chapterSearch" placeholder="Search chapters…" style="flex:1;min-width:180px"><select id="statusFilter"><option value="all">All chapters</option><option value="not">Not mastered</option><option value="mastered">Mastered</option></select></div>
+<div class="card" id="chapterDetail"><div class="empty">Select a chapter below to update its tasks and score.</div></div>
+<div class="card" style="margin-top:14px"><div id="chapterList"></div></div>
+</section>
+
+<section id="daily" class="section">
+<h2>Daily study log</h2>
+<div class="card"><form id="dailyForm">
+<div class="field"><label>Date</label><input type="date" id="logDate" required></div>
+<div class="field"><label>Minutes studied</label><input type="number" id="minutes" min="1" required placeholder="60"></div>
+<div class="field"><label>Chapter(s)</label><input id="logChapters" required placeholder="e.g. Pressure, Density"></div>
+<div class="field"><label>MCQs attempted</label><input type="number" id="attempted" min="0" value="0"></div>
+<div class="field"><label>Correct answers</label><input type="number" id="correct" min="0" value="0"></div>
+<div class="field" style="flex-basis:100%"><label>Learning notes / weak areas</label><textarea id="logNotes" rows="2" placeholder="What did you learn? What needs revision?"></textarea></div>
+<button class="btn primary">Add study session</button></form></div>
+<div class="card" style="margin-top:14px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Minutes</th><th>Chapter(s)</th><th>MCQs</th><th>Score</th><th>Notes</th><th></th></tr></thead><tbody id="dailyRows"></tbody></table></div></div>
+</section>
+
+<section id="mocks" class="section">
+<h2>Mock test tracker</h2>
+<div class="card"><form id="mockForm">
+<div class="field"><label>Assessment</label><select id="mockName"><option>Mock Test 01</option><option>Mock Test 02</option><option>Mock Test 03</option><option>Full syllabus mock</option><option>Weak-area retest</option></select></div>
+<div class="field"><label>Date</label><input type="date" id="mockDate" required></div>
+<div class="field"><label>Score</label><input type="number" id="mockScore" min="0" required></div>
+<div class="field"><label>Total marks</label><input type="number" id="mockTotal" min="1" value="25" required></div>
+<div class="field" style="flex-basis:100%"><label>Errors / actions to review</label><textarea id="mockNotes" rows="2"></textarea></div>
+<button class="btn primary">Save test result</button></form></div>
+<div class="card" style="margin-top:14px"><div class="tablewrap"><table><thead><tr><th>Assessment</th><th>Date</th><th>Score</th><th>Percentage</th><th>Review notes</th><th></th></tr></thead><tbody id="mockRows"></tbody></table></div></div>
+</section>
+
+<section id="revision" class="section">
+<h2>Revision tracker</h2>
+<p class="muted">Record spaced revision passes and your confidence level for each chapter.</p>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>Chapter</th><th>Revision 1</th><th>Revision 2</th><th>Revision 3</th><th>Revision 4</th><th>Confidence</th></tr></thead><tbody id="revisionRows"></tbody></table></div></div>
+</section>
+</div>
+<footer>Study data is stored locally in this browser unless you export it. Keep backups before clearing browser data.</footer>
+<script>
+const chapters = [
+["The Atmosphere","Composition, atmospheric layers, tropopause, ISA"],
+["Pressure","Pressure measurement, units, barometers, QNH, QFE"],
+["Density","Density, pressure, temperature and density altitude"],
+["Pressure Systems","Highs, lows, isobars, ridges, troughs"],
+["Temperature","Heating, cooling, inversions and temperature distribution"],
+["Humidity","Dew point, saturation, relative humidity"],
+["Adiabatics and Stability","Lapse rates, adiabatic processes, stability"],
+["Turbulence","Mechanical, thermal, CAT, mountain-wave turbulence"],
+["Altimetry","Altimeter settings, pressure errors, temperature errors"],
+["Surface Winds","Pressure gradient, Coriolis, friction, local winds"],
+["Upper Winds","Geostrophic wind, gradient wind, jet streams"],
+["Clouds","Cloud classification, formation, characteristics"],
+["Precipitation","Rain, snow, hail, sleet, freezing precipitation"],
+["Thunderstorms","Development stages, hazards, CB clouds"],
+["Visibility","Fog, mist, haze, visibility restrictions"],
+["Icing","Airframe icing, types, conditions and prevention"],
+["Air Masses","Air mass classification, source regions"],
+["Fronts and Frontogenesis","Warm, cold, stationary fronts and weather"],
+["Other Depressions","Frontal depressions, non-frontal systems"],
+["World Climatology","Global circulation and climatic patterns"],
+["Regional Climatology","Regional weather characteristics"],
+["Area Climatology","Weather patterns over geographical areas"],
+["Route Climatology","Weather along flight routes"],
+["Satellite Observations","Satellite imagery and interpretation"],
+["METARs","Decoding aerodrome weather reports"],
+["TAFs","Forecast periods, amendments and changes"],
+["Significant Weather and Wind Charts","SIGWX charts and upper wind charts"],
+["Warning Messages","SIGMET, AIRMET and meteorological warnings"],
+["Meteorological Information for Aircraft in Flight","VOLMET and in-flight weather information"]
+];
+const tasks=["Notes complete","Concept understanding","Diagrams & terminology","Formulas & numericals","MCQ practice","Revision & error correction"];
+const defaultState=()=>({chapters:chapters.map(()=>({tasks:[false,false,false,false,false,false],score:"",notes:""})),daily:[],mocks:[],revisions:chapters.map(()=>({checks:[false,false,false,false],confidence:""}))});
+let state=load();
+let selected=0;
+function load(){try{return JSON.parse(localStorage.getItem("atplMetTracker"))||defaultState()}catch(e){return defaultState()}}
+function save(){localStorage.setItem("atplMetTracker",JSON.stringify(state));renderAll()}
+function mastered(c){return c.tasks.every(Boolean)&&Number(c.score)>=18}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderOverview(){
+ const done=state.chapters.reduce((a,c)=>a+c.tasks.filter(Boolean).length,0), masteredCount=state.chapters.filter(mastered).length,pct=Math.round(done/174*100);
+ document.getElementById("mMastered").textContent=masteredCount;document.getElementById("mTasks").textContent=done+" / 174";document.getElementById("mPercent").textContent=pct+"%";document.getElementById("progressText").textContent=pct+"%";document.getElementById("overallBar").style.width=pct+"%";
+ const groups=[["Part 1","Chapters 1–3","Atmosphere, Pressure, Density"],["Part 2","Chapters 4–6","Pressure Systems, Temperature, Humidity"],["Part 3","Chapters 7–9","Adiabatics & Stability, Turbulence, Altimetry"],["Part 4","Chapters 10–11","Surface Winds, Upper Winds"],["Part 5","Chapters 12–16","Clouds, Precipitation, Thunderstorms, Visibility, Icing"],["Part 6","Chapters 17–19","Air Masses, Fronts, Other Depressions"],["Part 7","Chapters 20–23","World, Regional, Area and Route Climatology"],["Part 8","Chapters 24–29","Satellite, METAR, TAF, Charts, Warnings, In-flight Weather"]];
+ document.getElementById("roadmap").innerHTML=groups.map(g=>`<div class="chapter"><div><strong>${g[0]} · ${g[1]}</strong><div class="muted small">${g[2]}</div></div><span class="badge">Study block</span></div>`).join("");
+}
+function renderChapters(){
+ const q=document.getElementById("chapterSearch").value.toLowerCase(),f=document.getElementById("statusFilter").value;
+ document.getElementById("chapterList").innerHTML=chapters.map((c,i)=>({c,i,p:state.chapters[i].tasks.filter(Boolean).length/6,done:mastered(state.chapters[i])})).filter(x=>(x.c[0]+" "+x.c[1]).toLowerCase().includes(q)&&(f==="all"||(f==="mastered"?x.done:!x.done))).map(x=>`<div class="chapter"><div><button class="btn" onclick="selectChapter(${x.i})">${x.i+1}. ${esc(x.c[0])}</button><div class="muted small">${esc(x.c[1])}</div><div class="progress" style="margin-top:7px;max-width:340px"><span style="width:${x.p*100}%"></span></div></div><div><strong>${Math.round(x.p*100)}%</strong><br><span class="badge">${x.done?"Mastered":"In progress"}</span></div></div>`).join("");
+ const c=state.chapters[selected];
+ document.getElementById("chapterDetail").innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="badge">Chapter ${selected+1} of 29</span><h3>${esc(chapters[selected][0])}</h3><p class="muted">${esc(chapters[selected][1])}</p></div><div class="field" style="max-width:170px"><label>MCQ score / 25</label><input id="chapterScore" type="number" min="0" max="25" value="${esc(c.score)}" placeholder="0–25"></div></div><div class="tasklist">${tasks.map((t,i)=>`<label class="task"><input type="checkbox" ${c.tasks[i]?"checked":""} onchange="toggleTask(${selected},${i},this.checked)"><span>${t}</span></label>`).join("")}</div><div class="field" style="margin-top:12px"><label>Notes / weak areas</label><textarea id="chapterNotes" rows="2" placeholder="Record questions to revisit…">${esc(c.notes)}</textarea></div><div class="actions"><button class="btn primary" onclick="saveChapter()">Save chapter details</button><span class="badge">${mastered(c)?"MASTERED":"Not yet mastered"}</span></div>`;
+}
+function selectChapter(i){selected=i;renderChapters()}
+function toggleTask(ch,t,v){state.chapters[ch].tasks[t]=v;save()}
+function saveChapter(){const c=state.chapters[selected],s=document.getElementById("chapterScore").value,n=document.getElementById("chapterNotes").value;if(s!==""&&(Number(s)<0||Number(s)>25)){alert("MCQ score must be between 0 and 25.");return}c.score=s;c.notes=n;save()}
+function renderDaily(){document.getElementById("dailyRows").innerHTML=state.daily.map((x,i)=>`<tr><td>${esc(x.date)}</td><td>${x.minutes}</td><td>${esc(x.chapters)}</td><td>${x.correct}/${x.attempted}</td><td>${x.attempted?Math.round(x.correct/x.attempted*100):"—"}%</td><td>${esc(x.notes)}</td><td><button class="btn" onclick="removeItem('daily',${i})">Delete</button></td></tr>`).join("")||'<tr><td colspan="7" class="empty">No study sessions recorded yet.</td></tr>'}
+function renderMocks(){document.getElementById("mockRows").innerHTML=state.mocks.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(x.date)}</td><td>${x.score}/${x.total}</td><td>${Math.round(x.score/x.total*100)}%</td><td>${esc(x.notes)}</td><td><button class="btn" onclick="removeItem('mocks',${i})">Delete</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No mock test results recorded yet.</td></tr>'}
+function renderRevision(){document.getElementById("revisionRows").innerHTML=chapters.map((c,i)=>`<tr><td>${i+1}. ${esc(c[0])}</td>${state.revisions[i].checks.map((v,j)=>`<td><input type="checkbox" ${v?"checked":""} onchange="setRevision(${i},${j},this.checked)" aria-label="Revision ${j+1}"></td>`).join("")}<td><select onchange="setConfidence(${i},this.value)"><option value="">—</option>${[1,2,3,4,5].map(n=>`<option ${state.revisions[i].confidence==n?"selected":""}>${n}</option>`).join("")}</select></td></tr>`).join("")}
+function setRevision(i,j,v){state.revisions[i].checks[j]=v;localStorage.setItem("atplMetTracker",JSON.stringify(state))}
+function setConfidence(i,v){state.revisions[i].confidence=v;localStorage.setItem("atplMetTracker",JSON.stringify(state))}
+function removeItem(k,i){state[k].splice(i,1);save()}
+function renderAll(){renderOverview();renderChapters();renderDaily();renderMocks();renderRevision()}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active")}));
+document.getElementById("chapterSearch").addEventListener("input",renderChapters);document.getElementById("statusFilter").addEventListener("change",renderChapters);
+document.getElementById("dailyForm").addEventListener("submit",e=>{e.preventDefault();const attempted=+attemptedEl.value,correct=+correctEl.value;if(correct>attempted){alert("Correct answers cannot exceed attempted questions.");return}state.daily.unshift({date:logDate.value,minutes:+minutes.value,chapters:logChapters.value,attempted,correct,notes:logNotes.value});e.target.reset();logDate.value=new Date().toISOString().slice(0,10);attemptedEl.value=0;correctEl.value=0;save()});
+const attemptedEl=document.getElementById("attempted"),correctEl=document.getElementById("correct");
+document.getElementById("mockForm").addEventListener("submit",e=>{e.preventDefault();const score=+mockScore.value,total=+mockTotal.value;if(score>total){alert("Score cannot exceed total marks.");return}state.mocks.unshift({name:mockName.value,date:mockDate.value,score,total,notes:mockNotes.value});e.target.reset();mockTotal.value=25;mockDate.value=new Date().toISOString().slice(0,10);save()});
+document.getElementById("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="atpl-meteorology-progress-backup.json";a.click();URL.revokeObjectURL(a.href)});
+document.getElementById("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.chapters)||d.chapters.length!==29)throw Error();state=d;save();alert("Progress backup imported.")}catch(err){alert("That backup file is not valid for this tracker.")}e.target.value=""});
+logDate.value=new Date().toISOString().slice(0,10);mockDate.value=new Date().toISOString().slice(0,10);renderAll();
+</script>
+</body></html>
